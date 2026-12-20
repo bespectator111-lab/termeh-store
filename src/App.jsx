@@ -53,8 +53,22 @@ function writeStorage(key, value) {
   }
 }
 
+// مسیر پایه‌ی انتشار (مثلاً /termeh-store در GitHub Pages)؛ در dev خالی است.
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
+
 function normalizePath(pathname) {
   return pathname.replace(/\/+$/, '') || '/'
+}
+
+function stripBase(pathname) {
+  if (BASE && (pathname === BASE || pathname.startsWith(`${BASE}/`))) {
+    return pathname.slice(BASE.length) || '/'
+  }
+  return pathname
+}
+
+function appPath() {
+  return normalizePath(stripBase(window.location.pathname))
 }
 
 function parseRoute(pathname) {
@@ -89,7 +103,7 @@ function parseRoute(pathname) {
 }
 
 export default function App() {
-  const [pathname, setPathname] = useState(() => window.location.pathname)
+  const [pathname, setPathname] = useState(() => stripBase(window.location.pathname))
   const route = useMemo(() => parseRoute(pathname), [pathname])
 
   const [query, setQuery] = useState('')
@@ -147,7 +161,7 @@ export default function App() {
   useEffect(() => {
     const handlePopState = () => {
       pendingScrollRef.current = null
-      setPathname(window.location.pathname)
+      setPathname(stripBase(window.location.pathname))
       window.scrollTo({ top: 0, behavior: 'auto' })
     }
     window.addEventListener('popstate', handlePopState)
@@ -227,10 +241,10 @@ export default function App() {
 
   const navigate = useCallback(
     (to, scrollTarget = null) => {
-      const current = normalizePath(window.location.pathname)
+      const current = appPath()
       pendingScrollRef.current = scrollTarget
       if (current !== to) {
-        window.history.pushState({}, '', to)
+        window.history.pushState({}, '', `${BASE}${to}`)
         setPathname(to)
         if (!scrollTarget) window.scrollTo({ top: 0, behavior: 'auto' })
       } else {
@@ -257,7 +271,7 @@ export default function App() {
       setCategory('all')
       setSort('featured')
       const target = `/category/${categoryId}`
-      if (normalizePath(window.location.pathname) === target) {
+      if (appPath() === target) {
         window.scrollTo({ top: 0, behavior: 'smooth' })
         return
       }
@@ -271,7 +285,7 @@ export default function App() {
       const target = subId
         ? `/category/${categoryId}/${subId}`
         : `/category/${categoryId}`
-      if (normalizePath(window.location.pathname) === target) {
+      if (appPath() === target) {
         if (scrollToProducts) scrollToId('category-products')
         return
       }
@@ -284,7 +298,7 @@ export default function App() {
     (articleId) => {
       setMobileOpen(false)
       const target = `/magazine/${articleId}`
-      if (normalizePath(window.location.pathname) === target) {
+      if (appPath() === target) {
         window.scrollTo({ top: 0, behavior: 'smooth' })
         return
       }
@@ -297,7 +311,7 @@ export default function App() {
     (topicId) => {
       setMobileOpen(false)
       const target = `/magazine/topic/${topicId}`
-      if (normalizePath(window.location.pathname) === target) {
+      if (appPath() === target) {
         window.scrollTo({ top: 0, behavior: 'smooth' })
         return
       }
@@ -310,7 +324,7 @@ export default function App() {
     (pageId) => {
       setMobileOpen(false)
       const target = `/page/${pageId}`
-      if (normalizePath(window.location.pathname) === target) {
+      if (appPath() === target) {
         window.scrollTo({ top: 0, behavior: 'smooth' })
         return
       }
